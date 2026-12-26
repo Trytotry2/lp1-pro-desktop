@@ -1,0 +1,32 @@
+# Environnement Python / Python environment
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+
+# Reglages personnels / personal settings (adresse du laser, preferences)
+config.json
+mes-reglages.json
+materiaux.json
+calibrations.json
+corrections.json
+*.lp1serie
+journal.log*
+
+# Sorties et journaux / outputs and logs
+*.log
+lp1_simulation*.txt
+*_apercu.png
+captures/
+btsnoop*.log
+*.zip
+
+# Jamais de code ou d'APK de l'appli officielle / never the official app or its code
+*.apk
+*.idsig
+*.jks
+apk-*/
+appli-decompilee/
+protocole-src/

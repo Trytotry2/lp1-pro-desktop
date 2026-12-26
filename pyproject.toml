@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lp1-pro-desktop"
+version = "0.1.0"
+description = "Unofficial desktop app, CLI and Python library for the LaserPecker LP1 / LP1 Pro laser engraver (Bluetooth LE)"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Trytotry2" }]
+requires-python = ">=3.10"
+dependencies = ["bleak>=0.21", "pillow>=10", "sv-ttk>=2.6"]
+keywords = ["laserpecker", "lp1", "lp1-pro", "laser-engraver", "bluetooth-le", "bleak"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: Microsoft :: Windows",
+  "Topic :: Multimedia :: Graphics",
+]
+
+[project.urls]
+Homepage = "https://github.com/Trytotry2/lp1-pro-desktop"
+Issues = "https://github.com/Trytotry2/lp1-pro-desktop/issues"
+
+[project.scripts]
+lp1 = "lp1cli:main"
+
+[project.gui-scripts]
+lp1-gui = "app:main"
+
+[tool.setuptools]
+py-modules = ["lp1core", "lp1device", "lp1cli", "app"]
