@@ -170,6 +170,75 @@ gravure ; un seul envoi vers le laser à la fois ; chaque action est notée dans
 Conseil : toujours faire un essai sur une chute de la même matière. Le LP1 Pro est un laser diode de
 faible puissance : il marque bois, cuir, carton, papier, liège, mais pas l'acier inoxydable nu.
 
+### Les fonctions en images
+
+Captures faites avec des exemples (« Bonjour », « Café »…) et un laser simulé.
+
+#### Style Contour : le laser suit le bord des lettres
+
+![Style Contour](img/contour.png)
+
+L'aperçu montre exactement les lignes que le laser va suivre : le tour de chaque lettre, et l'intérieur
+du « B » et des « o ». Rien n'est rempli.
+
+#### Trait de centrage : aligner la pièce sur le milieu des lettres
+
+![Trait de centrage](img/centrage.png)
+
+Le trait bleu se déplace à la souris. Ici, il est posé au milieu des petites lettres et non au milieu de
+l'image, que le point et la boucle du « j » décalent. « Cadrage : démarrer » fait aller et venir le
+point lumineux sur ce trait : il reste à glisser la pièce dessous.
+
+#### Regraver une zone : repasser sur une partie seulement
+
+![Regraver une zone](img/zone.png)
+
+Le cadre jaune se trace à la souris sur l'aperçu. « Regraver la zone » grave uniquement ce qu'il
+contient, au même endroit que la première fois. Utile si une partie est restée trop pâle.
+
+#### Correction des ratés : peindre ce que le laser a manqué
+
+![Correction des ratés](img/correction.png)
+
+1. En regardant la pièce, on passe le pinceau (clic gauche, **halo orange clair**) sur les endroits
+   manqués. Clic droit pour effacer.
+2. L'application retient les bouts de tracé touchés, en **orange vif** : c'est ce qui sera regravé.
+3. « Aperçu » fait repasser le point lumineux dessus, pour vérifier sur la pièce avant de graver.
+4. Après la passe, on répond « Corrigé », « En partie » ou « Pas du tout ». L'application propose alors
+   la suite et, au fil des gravures, un meilleur réglage de départ.
+
+#### Grille de test : trouver le réglage d'un nouveau matériau
+
+![Grille de test](img/grille.png)
+
+Chaque ligne a sa puissance (P), chaque colonne sa profondeur (D). On grave la grille sur une chute, on
+clique sur la case la plus réussie, et son réglage est appliqué ou enregistré comme matériau.
+
+#### Calibration : noter la grille, l'application conclut
+
+![Calibration](img/calibration.png)
+
+- À droite, un verdict par case : bien, partiel, rien, trop.
+- Au pinceau, en orange, les parties non gravées. La petite **flèche verte** montre où le laser démarre :
+  ici, il rate le début de presque chaque case.
+- « Analyser » encadre en jaune la case conseillée, marque « **hasard** » celle qui a raté sans raison de
+  réglage, et calcule la repasse du début.
+
+#### Série : plusieurs images au même endroit
+
+![Série d'images](img/serie.png)
+
+La liste donne la taille réelle de chaque dessin et repère la plus courte, la plus longue et la plus
+haute (ici « Épices », à cause du « p » qui descend). On cadre ces trois-là sur la pièce, ou
+l'enveloppe de toute la série, avant de graver. Les images déjà gravées passent en vert.
+
+#### Matériaux : la bibliothèque de réglages
+
+![Matériaux](img/materiaux.png)
+
+Les valeurs de l'appli officielle, modifiables, avec retour possible à l'origine, plus vos propres
+matériaux.
+
 ## 4. Commande en ligne et bibliothèque Python
 
 ### Commande `lp1`
@@ -523,5 +592,7 @@ Méthode : toujours du plus sûr au plus engageant (lecture d'état, cadrage, pe
 - **25/12/2026** : séries **enregistrables** et reprises plus tard ; **trait de centrage** horizontal ou
   vertical, déplaçable à la souris.
 - **26/12/2026** : interface modernisée (thème sombre / clair façon Windows 11, bandeau d'état, boutons
-  d'action mis en avant, texte net sur écran agrandi).
+  d'action mis en avant, texte net sur écran agrandi). Puis, le même jour : fenêtres adaptées à la taille
+  de l'écran (sur un écran agrandi, certains boutons étaient hors de la fenêtre), listes lisibles en
+  thème sombre, molette neutralisée aussi dans les fenêtres secondaires, visite en images.
 

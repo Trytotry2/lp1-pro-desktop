@@ -21,12 +21,12 @@ THEMES = {
     "dark": {"bg": "#1c1c1c", "card": "#2b2b2b", "fg": "#f2f2f2", "muted": "#a6a6a6", "ok": "#6ccb5f",
              "err": "#ff99a4", "warn": "#fce100", "link": "#60cdff", "canvas": "#141414",
              "danger": "#c42b1c", "danger_hover": "#a32317", "tip_bg": "#2f2f2f", "tip_fg": "#f2f2f2",
-             "log_bg": "#232323", "log_fg": "#d6d6d6", "pill_on": "#0f7b0f", "pill_off": "#5a1d1d"},
+             "log_bg": "#232323", "log_fg": "#d6d6d6", "row_a": "#1d3b4f", "row_b": "#4a391b"},
     "light": {"bg": "#fafafa", "card": "#ffffff", "fg": "#1a1a1a", "muted": "#5f5f5f", "ok": "#0f7b0f",
               "err": "#b42318", "warn": "#9d5d00", "link": "#005fb8", "canvas": "#d9d9d9",
               # "err" distinct de "danger" : sinon la recoloration clair <-> sombre les confond
               "danger": "#c42b1c", "danger_hover": "#a32317", "tip_bg": "#ffffff", "tip_fg": "#1a1a1a",
-              "log_bg": "#f3f3f3", "log_fg": "#1a1a1a", "pill_on": "#dff6dd", "pill_off": "#fde7e9"},
+              "log_bg": "#f3f3f3", "log_fg": "#1a1a1a", "row_a": "#e3f2fd", "row_b": "#fff3e0"},
 }
 C = dict(THEMES["dark"])
 C["name"] = "dark"
@@ -57,6 +57,7 @@ def apply_theme(root, name):
     st.configure("TLabelframe.Label", font=("Segoe UI Semibold", 11))
     st.configure("Go.Accent.TButton", font=("Segoe UI Semibold", 12), padding=(12, 9))
     st.configure("Accent.TButton", font=("Segoe UI Semibold", 10))
+    st.configure("Treeview", rowheight=int(26 * ui_scale(root)))      # en pixels : sinon texte coupe
     root.configure(background=C["bg"])
     return name
 
@@ -66,6 +67,76 @@ def danger_button(parent, text, command, big=False):
                      activebackground=C["danger_hover"], activeforeground="white", relief="flat", bd=0,
                      highlightthickness=0, cursor="hand2", pady=8 if big else 5,
                      font=("Segoe UI Semibold", 12 if big else 10), disabledforeground="#e8b4ae")
+
+def ui_scale(w):
+    """Agrandissement de l'ecran (1.0 = 100 %, 1.75 = 175 %)."""
+    return max(1.0, w.winfo_fpixels("1i") / 96.0)
+
+def scale_widgets(w, k):
+    """Adapte a l'ecran ce que Tk compte en PIXELS : largeur des textes et colonnes des listes (les
+    polices, en points, grandissent toutes seules)."""
+    if k > 1.0:
+        try:
+            wl = int(float(str(w.cget("wraplength")) or 0))
+            if wl > 0:
+                w.configure(wraplength=int(wl * k))
+        except (tk.TclError, ValueError):
+            pass
+        if isinstance(w, ttk.Treeview):
+            for c in w["columns"]:
+                w.column(c, width=int(w.column(c, "width") * k))
+    for ch in w.winfo_children():
+        if not isinstance(ch, tk.Toplevel):
+            scale_widgets(ch, k)
+
+def scroll_panel(top):
+    """Colonne de reglages d'une fenetre, a droite de l'apercu : defile si l'ecran est trop petit
+    (sinon les boutons du bas sont inaccessibles). La barre n'apparait que si elle sert."""
+    holder = ttk.Frame(top, padding=(10, 0, 0, 0)); holder.grid(row=0, column=1, sticky="ns")
+    holder.rowconfigure(0, weight=1)
+    cv = tk.Canvas(holder, highlightthickness=0, bd=0, bg=C["bg"])
+    cv.grid(row=0, column=0, sticky="ns")
+    sb = ttk.Scrollbar(holder, orient="vertical", command=cv.yview)
+    cv.configure(yscrollcommand=sb.set)
+    inner = ttk.Frame(cv, padding=(0, 0, 6, 0)); cv.create_window((0, 0), window=inner, anchor="nw")
+    def fit(_e=None):
+        w, h = inner.winfo_reqwidth(), inner.winfo_reqheight()
+        cv.configure(scrollregion=(0, 0, w, h), width=w, height=h)
+        if h > cv.winfo_height() + 1:
+            sb.grid(row=0, column=1, sticky="ns")
+        else:
+            sb.grid_remove(); cv.yview_moveto(0)
+    inner.bind("<Configure>", fit); cv.bind("<Configure>", fit)
+    def wheel(e):
+        if inner.winfo_reqheight() > cv.winfo_height():
+            cv.yview_scroll(int(-e.delta / 120), "units")
+        return "break"
+    inner.scroll_wheel = wheel; inner.scroll_canvas = cv
+    return inner
+
+def finish_dialog(dlg, want_w, want_h, side=None):
+    """A appeler a la fin de la construction d'une fenetre : tailles adaptees a l'ecran agrandi,
+    fenetre assez grande pour son contenu sans depasser l'ecran, molette sans effet sur les champs."""
+    k = ui_scale(dlg)
+    scale_widgets(dlg, k)
+    def guard(w, wheel):
+        for ch in w.winfo_children():
+            if ch is side:
+                guard(ch, side.scroll_wheel)
+                continue
+            if wheel is not None:
+                ch.bind("<MouseWheel>", wheel)
+            elif isinstance(ch, (ttk.Spinbox, ttk.Combobox)):
+                ch.bind("<MouseWheel>", lambda e: "break")
+            guard(ch, wheel)
+    guard(dlg, None)
+    dlg.update_idletasks()
+    l, t, r, b = monitor_workarea(dlg.master.winfo_rootx() + 50, dlg.master.winfo_rooty() + 50, dlg)
+    room_w, room_h = r - l - 40, b - t - int(60 * k)          # bordures et barre de titre
+    w = min(max(dlg.winfo_reqwidth(), int(want_w * k)), room_w)
+    h = min(max(dlg.winfo_reqheight(), int(want_h * k)), room_h)
+    dlg.geometry(f"{w}x{h}+{l + (r - l - w) // 2}+{t + max(8, (room_h - h) // 2)}")
+    dlg.minsize(min(w, int(want_w * k * 0.7)), min(h, int(want_h * k * 0.6)))
 
 def data_dir():
     """Ou ranger les reglages. Mode « portable » : si config.json existe a cote de l'application
@@ -339,6 +410,7 @@ class App(tk.Tk):
         self.job = None
         self._render_after = None
         self._build()
+        scale_widgets(self, ui_scale(self))
         self._guard_wheel(self._col_right)
         self._refresh()
         self.after(100, self._pump)
@@ -354,6 +426,8 @@ class App(tk.Tk):
         self._theme_label()
         for w in [self] + [t for t in self.winfo_children() if isinstance(t, tk.Toplevel)]:
             self._retheme(w, old)
+            if hasattr(w, "color_tags"):
+                w.color_tags()                 # lignes colorees des listes
         self._draw()
 
     def _retheme(self, w, old):
@@ -534,7 +608,7 @@ class App(tk.Tk):
         ttk.Spinbox(row, from_=1, to=10, width=5, textvariable=self.var_passes,
                     command=self._refresh_info).pack(side="left")
         row = ttk.Frame(f); row.pack(fill="x", pady=(4, 0))
-        lab = ttk.Label(row, text="Repasse début (mm)", width=17); lab.pack(side="left")
+        lab = ttk.Label(row, text="Repasse début (mm)", width=19); lab.pack(side="left")
         Tooltip(lab, HINTS["overlap"]); hint_mark(row, "overlap").pack(side="left")
         self.var_overlap = tk.DoubleVar(value=self.cfg.get("overlap", 0.0))   # optionnelle (choix de l'utilisateur)
         ttk.Spinbox(row, from_=0, to=50, increment=1, width=5, textvariable=self.var_overlap,
@@ -861,13 +935,13 @@ class App(tk.Tk):
             if axis == "y":
                 y = oy + g * k2
                 self.canvas.create_line(ox - 12, y, ox + w * k2 + 12, y, fill="#00b0ff", width=3)
-                self.canvas.create_text(ox + w * k2 + 14, y, anchor="w", fill="#00b0ff",
-                                        text=f"{g / 10:.1f} mm", font=("Segoe UI", 9, "bold"))
+                self.canvas.create_text(ox + 4, oy - 6, anchor="sw", fill="#00b0ff",   # au-dessus de l'image
+                                        text=f"trait à {g / 10:.1f} mm du haut", font=("Segoe UI", 10, "bold"))
             else:
                 x = ox + g * k2
                 self.canvas.create_line(x, oy - 12, x, oy + h * k2 + 12, fill="#00b0ff", width=3)
                 self.canvas.create_text(x, oy - 14, anchor="s", fill="#00b0ff",
-                                        text=f"{g / 10:.1f} mm", font=("Segoe UI", 9, "bold"))
+                                        text=f"trait à {g / 10:.1f} mm de la gauche", font=("Segoe UI", 10, "bold"))
 
     # ---------------- zone a regraver ----------------
     def _to_img(self, ex, ey):
@@ -1397,7 +1471,6 @@ class MaterialTestDialog(tk.Toplevel):
         super().__init__(app)
         self.app = app; app.grid_dlg = self
         self.title("Grille de test de matériau")
-        self.geometry(f"900x{min(780, self.winfo_screenheight() - 80)}+20+10"); self.minsize(760, 520)
         self.transient(app)
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.grid_data = None; self.running = False; self.cancel = False; self.done_cells = set()
@@ -1408,7 +1481,7 @@ class MaterialTestDialog(tk.Toplevel):
         self.cv.grid(row=0, column=0, sticky="nsew")
         self.cv.bind("<Button-1>", self.on_click)
         self.cv.bind("<Configure>", lambda e: self.draw())
-        side = ttk.Frame(top, padding=(10, 0, 0, 0)); side.grid(row=0, column=1, sticky="ns")
+        side = scroll_panel(top)
 
         def spin(parent, label, var, lo, hi, row, inc=1):
             ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", pady=2)
@@ -1468,6 +1541,7 @@ class MaterialTestDialog(tk.Toplevel):
         self.calib_dlg = None
         self.last_overlap = self.app._overlap()
         self.rebuild()
+        finish_dialog(self, 980, 760, side)
 
     # ---- grille et apercu
     def values(self):
@@ -1725,7 +1799,6 @@ class CalibrationDialog(tk.Toplevel):
         self.data = grid.grid_data
         self.contour = grid.v_kind.get() == "Tracés"
         self.title("Calibration : noter la grille gravée")
-        self.geometry(f"1040x{min(760, self.winfo_screenheight() - 80)}+30+20"); self.minsize(820, 520)
         self.transient(grid)
         self.strokes = []                      # [(x, y, rayon)] en points de la grille
         self.result = None
@@ -1736,7 +1809,7 @@ class CalibrationDialog(tk.Toplevel):
         self.cv.bind("<Configure>", lambda e: self.draw())
         self.cv.bind("<B1-Motion>", lambda e: self.paint(e, True)); self.cv.bind("<Button-1>", lambda e: self.paint(e, True))
         self.cv.bind("<B3-Motion>", lambda e: self.paint(e, False)); self.cv.bind("<Button-3>", lambda e: self.paint(e, False))
-        side = ttk.Frame(top, padding=(10, 0, 0, 0)); side.grid(row=0, column=1, sticky="ns")
+        side = scroll_panel(top)
         ttk.Label(side, wraplength=300, foreground=C["muted"], text=(
             "1. Pour chaque case, choisis son verdict ci-dessous.\n"
             "2. Au pinceau (clic gauche), peins les parties NON gravées ; clic droit pour effacer."
@@ -1776,6 +1849,7 @@ class CalibrationDialog(tk.Toplevel):
         self.btn_regrid = ttk.Button(side, text="Préparer la grille resserrée", command=self.regrid)
         self.btn_regrid.pack(fill="x", pady=(4, 0))
         self.update_buttons()
+        finish_dialog(self, 1080, 760, side)
 
     # ---- dessin et pinceau
     def _paths(self, c):
@@ -1930,7 +2004,6 @@ class SeriesDialog(tk.Toplevel):
         self.app = app
         self.files, self.images, self.done, self.layout = [], [], set(), None
         self.title("Série d'images (même endroit, même échelle)")
-        self.geometry("760x560+60+40"); self.minsize(640, 460)
         self.transient(app)
         self.protocol("WM_DELETE_WINDOW", self.close)
         f = ttk.Frame(self, padding=8); f.pack(fill="both", expand=True)
@@ -1964,8 +2037,7 @@ class SeriesDialog(tk.Toplevel):
         for c, t, w in (("img", "Image", 250), ("w", "Largeur", 80), ("h", "Cadre", 70), ("ink", "Encre (L x H)", 120),
                         ("etat", "État", 190)):
             self.tv.heading(c, text=t); self.tv.column(c, width=w, anchor="w" if c in ("img", "etat") else "center")
-        self.tv.tag_configure("min", background="#e3f2fd"); self.tv.tag_configure("max", background="#fff3e0")
-        self.tv.tag_configure("done", foreground="#2e7d32")
+        self.color_tags()
         self.tv.pack(fill="both", expand=True, pady=(8, 0))
         self.lbl = ttk.Label(f, text="Choisis les images de la série.", wraplength=720, justify="left")
         self.lbl.pack(anchor="w", pady=(6, 0))
@@ -1997,6 +2069,11 @@ class SeriesDialog(tk.Toplevel):
         self.btn_next.pack(side="left", padx=6)
         ttk.Label(row, foreground=C["muted"], text="puis cadrage et GRAVER dans la fenêtre principale").pack(side="left")
         self.update_buttons()
+        finish_dialog(self, 800, 620)
+
+    def color_tags(self):
+        self.tv.tag_configure("min", background=C["row_a"]); self.tv.tag_configure("max", background=C["row_b"])
+        self.tv.tag_configure("done", foreground=C["ok"])
 
     # ---- fichier de serie : liste, gravees, hauteur, alignement, controles, reglages de gravure
     def state(self):
@@ -2215,7 +2292,6 @@ class CorrectionDialog(tk.Toplevel):
         self.previewing = False; self.running = False
         self.missed_first = None               # longueur ratee signalee au premier pinceau (pour l'historique)
         self.title("Correction des ratés")
-        self.geometry(f"1100x{min(760, self.winfo_screenheight() - 80)}+30+20"); self.minsize(860, 520)
         self.transient(app)
         self.protocol("WM_DELETE_WINDOW", self.close)
         top = ttk.Frame(self, padding=8); top.pack(fill="both", expand=True)
@@ -2225,7 +2301,7 @@ class CorrectionDialog(tk.Toplevel):
         self.cv.bind("<Configure>", lambda e: self.draw())
         self.cv.bind("<B1-Motion>", lambda e: self.paint(e, True)); self.cv.bind("<Button-1>", lambda e: self.paint(e, True))
         self.cv.bind("<B3-Motion>", lambda e: self.paint(e, False)); self.cv.bind("<Button-3>", lambda e: self.paint(e, False))
-        side = ttk.Frame(top, padding=(10, 0, 0, 0)); side.grid(row=0, column=1, sticky="ns")
+        side = scroll_panel(top)
         ttk.Label(side, wraplength=300, foreground=C["muted"], text=(
             "1. Peins (clic gauche) les morceaux que le laser a ratés ; clic droit pour effacer.\n"
             "2. « Aperçu » : le point lumineux repasse sur ces morceaux. Vérifie sur la pièce.\n"
@@ -2271,6 +2347,7 @@ class CorrectionDialog(tk.Toplevel):
         self.btn_advice.pack(fill="x", pady=(4, 0))
         self.advice = None; self.awaiting = False
         self.refresh_advice(); self.update_buttons()
+        finish_dialog(self, 1120, 760, side)
 
     # ---- historique et conseil
     @staticmethod
@@ -2473,7 +2550,6 @@ class MaterialsDialog(tk.Toplevel):
         super().__init__(app)
         self.app = app
         self.title("Matériaux")
-        self.geometry("660x470")
         self.transient(app); self.grab_set()
         self.protocol("WM_DELETE_WINDOW", self.close)
         top = ttk.Frame(self, padding=10); top.pack(fill="both", expand=True)
@@ -2485,7 +2561,7 @@ class MaterialsDialog(tk.Toplevel):
         for c, t, w in zip(cols, ("Matériau", "Puissance %", "Profondeur %", "Passes", "Origine"),
                            (220, 90, 100, 70, 110)):
             self.tree.heading(c, text=t); self.tree.column(c, width=w, anchor="w" if c == "nom" else "center")
-        self.tree.tag_configure("modifié", foreground=C["warn"]); self.tree.tag_configure("perso", foreground=C["link"])
+        self.color_tags()
         self.tree.pack(fill="both", expand=True, pady=6)
         self.tree.bind("<<TreeviewSelect>>", lambda e: self.on_select())
 
@@ -2511,6 +2587,10 @@ class MaterialsDialog(tk.Toplevel):
         ttk.Button(btns, text="Fermer", command=self.close).pack(side="right")
         self.lbl = ttk.Label(top, text="", foreground=C["ok"]); self.lbl.pack(anchor="w", pady=(6, 0))
         self.fill()
+        finish_dialog(self, 700, 480)
+
+    def color_tags(self):
+        self.tree.tag_configure("modifié", foreground=C["warn"]); self.tree.tag_configure("perso", foreground=C["link"])
 
     def fill(self, select=None):
         self.tree.delete(*self.tree.get_children())
@@ -2600,7 +2680,6 @@ class DevicePicker(tk.Toplevel):
         super().__init__(app)
         self.app = app
         self.title("Choisir le laser")
-        self.geometry("620x380")
         self.transient(app); self.grab_set()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         top = ttk.Frame(self, padding=10); top.pack(fill="both", expand=True)
@@ -2610,7 +2689,7 @@ class DevicePicker(tk.Toplevel):
         self.tree = ttk.Treeview(top, columns=cols, show="headings", height=10, selectmode="browse")
         for c, t, wd in zip(cols, ("Appareil", "Adresse", "Signal", "Type"), (200, 150, 70, 150)):
             self.tree.heading(c, text=t); self.tree.column(c, width=wd)
-        self.tree.tag_configure("lp", background="#e3f2fd", font=("Segoe UI", 9, "bold"))
+        self.color_tags()
         self.tree.pack(fill="both", expand=True, pady=6)
         self.tree.bind("<Double-1>", lambda e: self.on_choose())
         btns = ttk.Frame(top); btns.pack(fill="x")
@@ -2619,7 +2698,11 @@ class DevicePicker(tk.Toplevel):
         ttk.Button(btns, text="Annuler", command=self.on_close).pack(side="right")
         self.btn_ok = ttk.Button(btns, text="Connecter", command=self.on_choose, style="Accent.TButton")
         self.btn_ok.pack(side="right", padx=6)
+        finish_dialog(self, 640, 400)
         self.scan()
+
+    def color_tags(self):
+        self.tree.tag_configure("lp", background=C["row_a"], font=("Segoe UI", 10, "bold"))
 
     def scan(self, full=False):
         """full=False : s'arrete des qu'un LaserPecker est vu ; full=True : ecoute 8 s (tout lister)."""

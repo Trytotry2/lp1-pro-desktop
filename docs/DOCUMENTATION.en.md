@@ -150,6 +150,76 @@ to the laser at a time; every action is written to `journal.log`.
 Tip: always test on a scrap of the same material. The LP1 Pro is a low-power diode laser: wood,
 leather, cardboard, paper, cork yes; bare stainless steel no.
 
+### The features in pictures
+
+Screenshots made with sample words and a simulated laser. The GUI is in French; labels are translated
+below each picture.
+
+#### Contour style: the laser follows the edges of the letters
+
+![Contour style](img/contour.png)
+
+The preview shows exactly the lines the laser will follow: around each letter, and inside the "B" and
+the "o"s. Nothing is filled.
+
+#### Centring line: align the workpiece with the middle of the letters
+
+![Centring line](img/centrage.png)
+
+Drag the blue line with the mouse ("trait à 6.4 mm du haut" = line 6.4 mm from the top). Here it sits in
+the middle of the small letters rather than the middle of the image, which the dot and tail of the "j"
+shift. "Cadrage : démarrer" (start framing) moves the light dot back and forth along this line: slide the
+workpiece under it.
+
+#### Re-engrave an area: go over one part only
+
+![Re-engrave an area](img/zone.png)
+
+Draw the yellow frame with the mouse. "Regraver la zone" engraves only what is inside, in the same place
+as the first time. Handy when a part came out too pale.
+
+#### Miss correction: brush what the laser missed
+
+![Miss correction](img/correction.png)
+
+1. Looking at the workpiece, brush the missed spots (left click, **light orange halo**); right click
+   erases.
+2. The app keeps the pieces of path you touched, in **bright orange**: this is what will be engraved.
+3. "Aperçu" (preview) runs the light dot over them, to check on the workpiece before engraving.
+4. After the pass, answer "Corrigé" (fixed), "En partie" (partly) or "Pas du tout" (not at all). The app
+   suggests what to do next and, over time, a better starting setting.
+
+#### Test grid: find the setting for a new material
+
+![Test grid](img/grille.png)
+
+Each row has its power (P), each column its depth (D). Engrave the grid on a scrap, click the best square:
+its setting is applied or saved as a material.
+
+#### Calibration: rate the grid, the app concludes
+
+![Calibration](img/calibration.png)
+
+- On the right, one verdict per square: bien (good), partiel (partial), rien (nothing), trop (too strong).
+- With the brush, in orange, the parts that were not engraved. The small **green arrow** shows where the
+  laser starts: here it misses the start of almost every square.
+- "Analyser" (analyse) frames the recommended square in yellow, marks "**hasard**" (random) the one that
+  failed for no setting-related reason, and computes the start overlap.
+
+#### Batch: several images in the same place
+
+![Batch](img/serie.png)
+
+The list gives the real size of each drawing and spots the shortest, longest and tallest one (here
+"Épices", because of the descending "p"). Frame these three on the workpiece, or the envelope of the whole
+batch, before engraving. Images already engraved turn green.
+
+#### Materials: the settings library
+
+![Materials](img/materiaux.png)
+
+The official app's values, editable and resettable, plus your own materials.
+
 ## 4. Command line and Python library
 
 ### `lp1`
@@ -470,4 +540,6 @@ Method: always safest first (status, framing, small engraving on scrap).
 - **25 Dec 2026**: **saved and resumable** batches; horizontal or vertical **centring line**, draggable
   with the mouse.
 - **26 Dec 2026**: modernised GUI (Windows 11-style dark / light theme, status header, highlighted
-  action buttons, sharp text on scaled displays).
+  action buttons, sharp text on scaled displays). Later the same day: windows fitted to the screen size (on
+  a scaled display some buttons were outside the window), readable lists in the dark theme, mouse wheel
+  disabled on fields in secondary windows too, features in pictures.

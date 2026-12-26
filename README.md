@@ -13,6 +13,18 @@ LaserPecker LP1 / LP1 Pro. Sans lien avec LaserPecker / Hingin.**
 |---|---|
 | ![Main window, dark theme](docs/img/ecran-sombre.png) | ![Main window, light theme](docs/img/ecran-clair.png) |
 
+| Brush the missed parts, re-engrave only those / peindre les ratés, ne regraver qu'eux | Rate a test grid, get the right setting / noter une grille, obtenir le bon réglage |
+|---|---|
+| ![Miss correction](docs/img/correction.png) | ![Calibration](docs/img/calibration.png) |
+
+| Batches in the same place and scale / séries au même endroit, à la même échelle | Outline style: the laser follows the edges / style Contour : le laser suit les bords |
+|---|---|
+| ![Batch](docs/img/serie.png) | ![Contour style](docs/img/contour.png) |
+
+Every feature explained in pictures / toutes les fonctions expliquées en images :
+[English](docs/DOCUMENTATION.en.md#the-features-in-pictures) ·
+[Français](docs/DOCUMENTATION.fr.md#les-fonctions-en-images)
+
 ---
 
 ## English
